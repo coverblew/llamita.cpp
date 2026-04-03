@@ -1,0 +1,5 @@
+title: "llamita.cpp"
+description: "Run 8B-parameter 1-bit LLMs on a $99 Jetson Nano"
+theme: jekyll-theme-midnight
+baseurl: "/llamita.cpp"
+url: "https://coverblew.github.io"

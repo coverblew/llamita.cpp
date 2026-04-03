@@ -38,7 +38,7 @@ static __global__ void mm_ids_helper(
     int nex_prev   = 0; // Number of columns for experts with a lower index.
     int it_compact = 0; // Running index for the compact slice of this expert.
 
-    if constexpr (n_expert_used_template == 0) {
+    if (n_expert_used_template == 0) {
         // Generic implementation:
         for (int it = 0; it < n_tokens; ++it) {
             int iex_used = -1; // The index at which the expert is used, if any.
@@ -60,7 +60,7 @@ static __global__ void mm_ids_helper(
         }
     } else {
         // Implementation optimized for specific numbers of experts used:
-        static_assert(n_expert_used == 6 || warp_size % n_expert_used == 0, "bad n_expert_used");
+        // static_assert removed for CUDA 10.2
         const int neu_padded = n_expert_used == 6 ? 8 : n_expert_used; // Padded to next higher power of 2.
         for (int it0 = 0; it0 < n_tokens; it0 += warp_size/neu_padded) {
             const int it = it0 + threadIdx.x / neu_padded;
@@ -72,7 +72,7 @@ static __global__ void mm_ids_helper(
             nex_prev += expert_used < expert;
 
             // Whether the threads at this token position have used the expert:
-            const int it_compact_add_self = warp_reduce_any<neu_padded>(iex_used != -1);
+            const int it_compact_add_self = [&]() { int _x = (iex_used != -1); for (int _o = neu_padded/2; _o > 0; _o >>= 1) _x = __shfl_xor_sync(0xffffffff, _x, _o, neu_padded) || _x; return _x; }();
 
             // Do a scan over threads at lower token positions in warp to get the correct index for writing data:
             int it_compact_add_lower = 0;

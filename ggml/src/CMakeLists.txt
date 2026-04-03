@@ -238,7 +238,7 @@ if (GGML_BACKEND_DIR)
     target_compile_definitions(ggml PUBLIC GGML_BACKEND_DIR="${GGML_BACKEND_DIR}")
 endif()
 
-target_link_libraries(ggml PUBLIC ggml-base)
+target_link_libraries(ggml PUBLIC ggml-base stdc++fs)
 
 if (CMAKE_SYSTEM_NAME MATCHES "Linux")
     target_link_libraries(ggml PRIVATE dl)
@@ -466,7 +466,7 @@ foreach (target ggml-base ggml)
     target_compile_features   (${target} PRIVATE c_std_11 cxx_std_17) # don't bump
 endforeach()
 
-target_link_libraries(ggml-base PRIVATE Threads::Threads)
+target_link_libraries(ggml-base PRIVATE Threads::Threads stdc++fs)
 
 find_library(MATH_LIBRARY m)
 if (MATH_LIBRARY)

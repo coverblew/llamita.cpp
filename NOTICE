@@ -1,0 +1,21 @@
+llamita.cpp
+===========
+
+This project is a derivative work based on the following projects:
+
+1. llama.cpp (MIT License)
+   Copyright (c) 2023-2026 Georgi Gerganov and contributors
+   https://github.com/ggml-org/llama.cpp
+
+2. PrismML llama.cpp fork (MIT License)
+   Copyright (c) 2025-2026 PrismML Engineering
+   https://github.com/PrismML-Eng/llama.cpp
+   Adds Q1_0_g128 (1-bit) quantization support
+
+3. llamita.cpp patches (MIT License)
+   CUDA 10.2 / SM 5.3 / GCC 8 / ARM NEON compatibility patches
+   See PATCHES.md for detailed documentation
+
+The Bonsai model weights used with this software are licensed separately
+under Apache 2.0 by PrismML:
+https://huggingface.co/collections/prism-ml/bonsai

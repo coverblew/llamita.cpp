@@ -6,7 +6,7 @@
 #include <hip/hip_cooperative_groups.h>
 #else
 #include <cooperative_groups.h>
-#include <cooperative_groups/reduce.h>
+#include "stubs/cooperative_groups/reduce.h"
 #endif // GGML_USE_HIP
 
 #include <cstdint>
@@ -138,6 +138,7 @@ static __global__ void soft_max_f32(
 }
 
 // TODO: Template to allow keeping ncols in registers if they fit
+#if CUDART_VERSION >= 11000
 static __device__ void soft_max_f32_parallelize_cols_single_row(const float * __restrict__ x,
                                                                 float * __restrict__ dst,
                                                                 float * __restrict__ tmp_maxs,
@@ -247,6 +248,8 @@ static __device__ void soft_max_f32_parallelize_cols_single_row(const float * __
 #pragma clang diagnostic pop
 #endif // __clang__
 
+#endif // CUDART_VERSION >= 11000
+
 static __global__ void soft_max_back_f32(
         const float * grad, const float * dstf, float * dst, const int ncols, const float scale) {
     const int tid  = threadIdx.x;
@@ -269,6 +272,7 @@ static __global__ void soft_max_back_f32(
     }
 }
 
+
 template<int... Ns, typename T>
 static void launch_soft_max_kernels(const float * x, const T * mask, const float * sinks, float * dst,
                              const soft_max_params & p, cudaStream_t stream, dim3 block_dims, dim3 block_nums, size_t nbytes_shared)
@@ -289,12 +293,7 @@ static void launch_soft_max_kernels(const float * x, const T * mask, const float
         return false;
     };
 
-    // unary fold over launch_kernel
-    if ((launch_kernel(std::integral_constant<int, Ns>{}) || ...)) {
-        return;
-    }
-
-    //default case
+    // CUDA 10.2: skip fold expression, go directly to default case
     CUDA_SET_SHARED_MEMORY_LIMIT((soft_max_f32<true, 0, 0, T>), smpbo);
     soft_max_f32<true, 0, 0><<<block_nums, block_dims, nbytes_shared, stream>>>(x, mask, sinks, dst, p);
 }
@@ -311,8 +310,10 @@ __launch_bounds__(8*WARP_SIZE, 1) static __global__ void soft_max_f32_paralleliz
 // https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/device-callable-apis.html#class-cluster-group
 {
     for (int rowx = 0; rowx < p.ne01 * p.ne02 * p.ne03; rowx++) {
+#if CUDART_VERSION >= 11000
         soft_max_f32_parallelize_cols_single_row(x + int64_t(rowx) * p.ncols, dst + int64_t(rowx) * p.ncols, tmp_maxs,
                                                  tmp_sums, p);
+#endif
     }
 }
 
@@ -323,7 +324,7 @@ static void soft_max_f32_cuda(const float *                                x,
                               float *                                      dst,
                               const soft_max_params &                      params,
                               cudaStream_t                                 stream,
-                              [[maybe_unused]] ggml_backend_cuda_context & ctx) {
+                               ggml_backend_cuda_context & ctx) {
     int nth = WARP_SIZE;
     const int64_t ncols_x = params.ncols;
 

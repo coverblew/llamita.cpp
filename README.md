@@ -1,17 +1,21 @@
 # llamita.cpp
 
-> Run an 8-billion-parameter 1-bit LLM in 1.1 GB on a $99 Jetson Nano.
+> Run an 8-billion-parameter 1-bit LLM in 1.1 GB on a $99 Jetson Nano — or a $35 Raspberry Pi.
 
 **llamita.cpp** is a patched fork of [PrismML's llama.cpp](https://github.com/PrismML-Eng/llama.cpp) that enables [Bonsai](https://huggingface.co/collections/prism-ml/bonsai) 1-bit models (Q1\_0\_g128) to compile and run with **CUDA 10.2** on the **NVIDIA Jetson Nano** (SM 5.3 Maxwell, 4 GB RAM).
 
 The upstream PrismML fork adds Q1\_0\_g128 support to llama.cpp but requires C++17 and CUDA 11+. The Jetson Nano is permanently stuck on JetPack 4.6 with CUDA 10.2 and GCC 8. This fork bridges that gap with **~3,200 lines of targeted patches across 27 files**.
 
+Bonsai models also run on **Raspberry Pi 4** (CPU-only, no patches needed) — see [BUILD-RASPBERRY-PI.md](BUILD-RASPBERRY-PI.md).
+
 ## Results
 
 | Model | Size on disk | RAM used | Prompt | Generation | Board |
 |-------|-------------|----------|--------|------------|-------|
-| Bonsai-8B | 1.1 GB | 2.5 GB | 2.1 tok/s | 1.1 tok/s | Jetson Nano 4GB |
-| Bonsai-4B | 546 MB | ~1.5 GB | 3.6 tok/s | 1.6 tok/s | Jetson Nano 4GB |
+| Bonsai-8B | 1.1 GB | 2.5 GB | 2.1 tok/s | 1.1 tok/s | Jetson Nano 4GB (GPU) |
+| Bonsai-8B | 1.1 GB | 1.4 GB | 0.8 tok/s | 0.6 tok/s | Raspberry Pi 4 (CPU) |
+| Bonsai-4B | 546 MB | ~1.5 GB | 3.6 tok/s | 1.6 tok/s | Jetson Nano 4GB (GPU) |
+| Bonsai-1.7B | 237 MB | 591 MB | 3.1 tok/s | 2.0 tok/s | Raspberry Pi 4 (CPU) |
 
 An 8-billion-parameter model running on a board with 128 CUDA cores and 4 GB of shared RAM.
 
